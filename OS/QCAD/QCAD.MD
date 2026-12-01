@@ -1,4 +1,10 @@
-# How to run
+# QCAD
+
+## Get latest version before 27 for QCAD
+
+[QCAD Download](https://www.qcad.org/en/download/)
+
+## How to run script
 
 Open PS as admin  
 Save ps1 file to qcad/plugins folder in program files  
