@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Field of view calculator</title>
+<meta name="claude:search" content="A field of view calculator. Enter any two of angle, distance and width to get the third, plus vertical and diagonal FOV for common aspect ratios, a full-frame equivalent focal length, and a crop preview on a sample or uploaded photo. Works in metric or imperial. Similar to a camera lens or FOV calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef1ee;--card:#fff;--ink:#14222b;--mute:#5b6b72;--line:#cfd8d4;--acc:#0b6b63;--accbg:#dff0ec;--calc:#fff6dc;--calcline:#d9a400;
+box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);font-family:"Avenir Next","Segoe UI",system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a1d;--card:#172428;--ink:#e6eeeb;--mute:#93a5a8;--line:#2b3c40;--acc:#5ed1c4;--accbg:#12332f;--calc:#2e2a14;--calcline:#e0b52a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1a1d;--card:#172428;--ink:#e6eeeb;--mute:#93a5a8;--line:#2b3c40;--acc:#5ed1c4;--accbg:#12332f;--calc:#2e2a14;--calcline:#e0b52a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.45}
+main{max-width:780px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.7rem;margin:.2em 0 .1em;letter-spacing:-.01em}
+h2{font-size:1.05rem;margin:0 0 12px}
+p.sub{margin:0 0 18px;color:var(--mute)}
+section{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--ink);padding:8px 14px;font:inherit;cursor:pointer;min-height:40px}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--bg)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:start}
+@media (min-width:640px){#mf>.f>label,#mf>div>.f:first-child>label{min-height:2.9em}}
+.file{color:var(--ink)}.file::file-selector-button{font:inherit;padding:8px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);margin-right:8px;cursor:pointer}
+label{display:block;font-size:.9rem;color:var(--mute);margin-bottom:4px}
+.f{position:relative}
+.f input,select,.mini{width:100%;font:inherit;font-size:1.15rem;padding:10px 46px 10px 12px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);min-height:48px}
+select{padding-right:12px;font-size:1rem}
+.f .u{position:absolute;right:12px;bottom:13px;color:var(--mute);pointer-events:none}
+.f.calc input{background:var(--calc);border-color:var(--calcline)}
+.tag{display:none;font-size:.75rem;color:var(--calcline);margin-left:6px}
+.f.calc .tag{display:inline}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.m{border-left:3px solid var(--acc);padding:2px 0 2px 10px}
+.m b{display:block;font-size:1.3rem;font-variant-numeric:tabular-nums}
+.m span{font-size:.85rem;color:var(--mute)}
+.err{color:#b3261e;min-height:1.2em;margin:8px 0 0;font-size:.9rem}
+@media (prefers-color-scheme:dark){.err{color:#ff8a80}}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.cust{display:none;gap:6px;align-items:center}
+.cust.on{display:flex}.cust .mini{width:80px;padding:8px;font-size:1rem;min-height:44px}
+.view{position:relative;aspect-ratio:3/2;overflow:hidden;border-radius:4px;background:#789;border:1px solid var(--line)}
+.view>svg,.view>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#crop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px solid #ffd33d;box-shadow:0 0 0 999px rgba(5,15,20,.58)}
+.note{font-size:.85rem;color:var(--mute);margin:8px 0 0}
+.file{font-size:.9rem}
+.mini2{width:90px;padding:8px;font-size:1rem;min-height:44px;border:1.5px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font-family:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Field of view calculator</h1>
+<p class="sub">Fill in any two of angle, distance and width. The third calculates itself.</p>
+
+<section>
+<div class="row">
+<div class="seg" role="group" aria-label="Units"><button id="uM" aria-pressed="true">Metric</button><button id="uI" aria-pressed="false">Imperial</button></div>
+<div class="seg" role="group" aria-label="FOV input"><button id="mD" aria-pressed="true">Degrees</button><button id="mF" aria-pressed="false">Focal length</button></div>
+</div>
+<div class="fields" id="mf">
+<div class="f" id="f-fov"><label for="fov"><span id="lfovt">Horizontal FOV (edge to edge)</span><span class="tag">calculated</span></label><input id="fov" inputmode="decimal" placeholder="e.g. 63.4"><span class="u" id="fovu">°</span></div>
+<div class="f" id="f-dist"><label for="dist">Distance to subject<span class="tag">calculated</span></label><input id="dist" inputmode="decimal" placeholder="e.g. 10"><span class="u" data-u>m</span></div>
+<div><div class="f" id="f-width"><label for="width">Width between the two points<span class="tag">calculated</span></label><input id="width" inputmode="decimal" placeholder="e.g. 12.3"><span class="u" data-u>m</span></div>
+<div class="f" id="f-ppl" style="margin-top:10px"><label for="ppl"><span id="lppl">Number of people (0.5 m each)</span><span class="tag">calculated</span></label><input id="ppl" inputmode="decimal" placeholder="e.g. 24" style="padding-right:74px"><span class="u">people</span></div></div>
+</div>
+<p class="err" id="err" role="alert"></p>
+<div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px">
+<h2>Degrees ↔ full-frame focal length</h2>
+<div class="row"><label for="cb" style="margin:0">Based on</label><select id="cb" style="max-width:260px"><option value="h">Horizontal (36 mm)</option><option value="v">Vertical (24 mm)</option><option value="d">Diagonal (43.27 mm)</option></select><button id="cuse" class="seg" style="padding:8px 14px;font:inherit;background:transparent;color:var(--ink);cursor:pointer;min-height:40px">Use FOV from above</button></div>
+<div class="fields">
+<div class="f"><label for="cdeg">Angle</label><input id="cdeg" inputmode="decimal" placeholder="e.g. 74"><span class="u">°</span></div>
+<div class="f"><label for="cfl">Full-frame focal length</label><input id="cfl" inputmode="decimal" placeholder="e.g. 24"><span class="u">mm</span></div>
+</div>
+<p class="note" id="flashtip">Flash tip: set the zoom head at or below this focal length so everyone in the frame is lit.</p>
+</div>
+</section>
+
+<section>
+<h2 id="eqh">Full-frame equivalent focal length</h2>
+<div class="grid">
+<div class="m"><b id="o-e1">–</b><span id="s-e1">By width (36 mm)</span></div>
+<div class="m"><b id="o-e2">–</b><span id="s-e2">By height (24 mm)</span></div>
+<div class="m"><b id="o-e3">–</b><span id="s-e3">By diagonal (43.27 mm)</span></div>
+</div>
+<div style="margin-top:16px">
+<label for="sl">Check coverage at another distance: <b id="slv"></b></label>
+<input type="range" id="sl" min="0" max="100" value="40">
+<p class="note" id="slout">Enter two values above to see what this FOV covers at any distance.</p>
+</div>
+</section>
+
+<section>
+<h2>Crop preview</h2>
+<p class="note" style="margin:0 0 10px">The yellow frame shows how much of a wider reference photo your FOV would capture.</p>
+<div class="row">
+<label for="fref" style="margin:0">Reference photo taken at</label>
+<span style="white-space:nowrap"><input class="mini2" id="fref" value="24" inputmode="decimal"> mm full-frame</span>
+<input class="file" type="file" id="file" accept="image/*" aria-label="Upload your own reference photo">
+</div>
+<div class="view" id="view">
+<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-label="Sample landscape">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5e9fd6"/><stop offset="1" stop-color="#cfe6f2"/></linearGradient></defs>
+<rect width="300" height="200" fill="url(#sky)"/>
+<circle cx="225" cy="42" r="13" fill="#ffe9a8"/>
+<path d="M0 120 L50 70 L90 105 L140 55 L200 112 L250 78 L300 115 L300 140 L0 140Z" fill="#5c7b8c"/>
+<rect y="130" width="300" height="70" fill="#6a9a58"/>
+<path d="M130 200 L145 130 L155 130 L190 200Z" fill="#7d7468"/>
+<rect x="40" y="112" width="44" height="30" fill="#e6d3b3"/><path d="M36 112 L62 92 L88 112Z" fill="#a3432f"/><rect x="56" y="124" width="12" height="18" fill="#5b3a29"/>
+<rect x="206" y="108" width="6" height="26" fill="#5b3a29"/><circle cx="209" cy="102" r="15" fill="#2f6b3a"/>
+<rect x="248" y="112" width="5" height="24" fill="#5b3a29"/><circle cx="250" cy="106" r="12" fill="#3b7d45"/>
+<path d="M0 160 Q75 150 150 168 T300 162" stroke="#58864a" stroke-width="3" fill="none"/>
+</svg>
+<div id="crop" hidden></div>
+</div>
+<p class="note" id="cropnote"></p>
+</section>
+
+<section>
+<h2>Frame shape</h2>
+<div class="row">
+<select id="ar" aria-label="Aspect ratio" style="max-width:240px">
+<option value="16:9">16:9</option><option value="3:2" selected>3:2</option><option value="4:3">4:3</option><option value="5:4">5:4</option><option value="1:1">1:1</option><option value="2:1">2:1</option><option value="21:9">21:9</option><option value="65:24">65:24 (XPan)</option><option value="c">Custom</option>
+</select>
+<div class="cust" id="cust"><input class="mini" id="cw" value="7" inputmode="decimal" aria-label="Custom width ratio"> : <input class="mini" id="ch" value="5" inputmode="decimal" aria-label="Custom height ratio"></div>
+</div>
+<div class="grid">
+<div class="m"><b id="o-h">–</b><span>Horizontal FOV</span></div>
+<div class="m"><b id="o-v">–</b><span>Vertical FOV</span></div>
+<div class="m"><b id="o-d">–</b><span>Diagonal FOV</span></div>
+<div class="m"><b id="o-w">–</b><span>Width covered</span></div>
+<div class="m"><b id="o-ht">–</b><span>Height covered</span></div>
+<div class="m"><b id="o-dg">–</b><span>Diagonal covered</span></div>
+</div>
+</section>
+</main>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var keys=['fov','dist','width'],vals={},order=[],unit='m',R=Math.PI/180,FT=0.3048;
+function ratio(){var v=$('ar').value;if(v==='c')return[parseFloat($('cw').value)||0,parseFloat($('ch').value)||0];return v.split(':').map(Number)}
+function sig(x,n){return Number(x).toLocaleString('en-US',{maximumSignificantDigits:n||4,useGrouping:false})}
+function L(m){return unit==='ft'?m/FT:m}
+function len(m){return sig(L(m))+' '+unit}
+function deg(x){return sig(x)+'°'}
+function setFields(){keys.forEach(function(k){
+ var f=$('f-'+k),third=order.length>=2&&order.indexOf(k)<0;
+ f.classList.toggle('calc',third);
+ if(document.activeElement===$(k))return;
+ var v=vals[k];$(k).value=v==null?'':(k==='fov'?sig(mode==='fl'?18/Math.tan(v*R/2):v,5):sig(L(v),5));
+})
+ $('f-ppl').classList.toggle('calc',order.length>=2&&order.indexOf('width')<0);
+ $('lppl').textContent='Number of people ('+(unit==='ft'?sig(PW/FT,3)+' ft':'0.5 m')+' each)';
+ if(document.activeElement!==$('ppl'))$('ppl').value=vals.width==null?'':sig(vals.width/PW,4);
+}
+function calc(){
+ var err='';
+ if(order.length>=2){
+  var t=keys.filter(function(k){return order.indexOf(k)<0})[0],f=vals.fov,d=vals.dist,w=vals.width;
+  if((vals.fov!=null&&f>=180)){err='The field of view must be under 180°.'}
+  else if(t==='width')vals.width=2*d*Math.tan(f*R/2);
+  else if(t==='dist')vals.dist=w/(2*Math.tan(f*R/2));
+  else vals.fov=2*Math.atan(w/(2*d))/R;
+ }
+ $('err').textContent=err;
+ setFields();results(err);
+}
+function results(err){
+ var ok=!err&&vals.fov!=null&&vals.dist!=null&&vals.width!=null,ids=['o-h','o-v','o-d','o-w','o-ht','o-dg','o-e1','o-e2','o-e3'];
+ var r=ratio();if(!(r[0]>0&&r[1]>0))ok=false;
+ if(!ok){cur=null;$('flashtip').textContent='Flash tip: set the zoom head at or below this focal length so everyone in the frame is lit.';ids.forEach(function(i){$(i).textContent='–'});$('slout').textContent='Enter two values above to see what this FOV covers at any distance.';$('crop').hidden=true;$('cropnote').textContent='';sliderLabel();return}
+ var W=vals.width,D=vals.dist,H=W*r[1]/r[0],G=Math.hypot(W,H);
+ var hf=vals.fov,vf=2*Math.atan(H/(2*D))/R,df=2*Math.atan(G/(2*D))/R;
+ $('o-h').textContent=deg(hf);$('o-v').textContent=deg(vf);$('o-d').textContent=deg(df);
+ $('o-w').textContent=len(W);$('o-ht').textContent=len(H);$('o-dg').textContent=len(G);
+ var e1=18/Math.tan(hf*R/2),e2,e3;
+ if(mode==='fl'){e2=2*Math.atan(12/e1)/R;e3=2*Math.atan(Math.hypot(18,12)/e1)/R;$('o-e1').textContent=deg(hf);$('o-e2').textContent=deg(e2);$('o-e3').textContent=deg(e3)}
+ else{$('o-e1').textContent=sig(e1,3)+' mm';$('o-e2').textContent=sig(12/Math.tan(vf*R/2),3)+' mm';$('o-e3').textContent=sig(Math.hypot(18,12)/Math.tan(df*R/2),3)+' mm'}
+ cur={h:hf,v:vf,d:df};var fm=Math.min(18/Math.tan(hf*R/2),12/Math.tan(vf*R/2));$('flashtip').textContent='Flash zoom to cover this whole frame: '+sig(fm,3)+' mm, or the next lower setting your flash has.';slider(hf,r);crop(hf,vf);
+}
+function sdist(){return 0.5*Math.pow(400,$('sl').value/100)}
+function sliderLabel(){$('slv').textContent=len(sdist())}
+function slider(hf,r){sliderLabel();var d=sdist(),w=2*d*Math.tan(hf*R/2),h=w*r[1]/r[0];
+ $('slout').textContent='At '+len(d)+' this FOV covers '+len(w)+' × '+len(h)+'.'}
+function crop(hf,vf){
+ var F=parseFloat($('fref').value),c=$('crop'),n=$('cropnote');
+ if(!(F>0)){c.hidden=true;n.textContent='Enter the reference focal length.';return}
+ var wf=Math.tan(hf*R/2)/(18/F),hh=Math.tan(vf*R/2)/(12/F),z=1/wf;
+ var w=Math.min(wf,1),h=Math.min(hh,1);
+ c.hidden=false;c.style.width=w*100+'%';c.style.height=h*100+'%';
+ n.textContent=(wf>1||hh>1)?'This FOV is wider than the reference photo, so the frame is clipped to its edges.':'Crop factor '+sig(z,3)+'× compared with the reference photo, which matches a zoom from '+sig(F,3)+' mm to '+sig(F*z,3)+' mm.';
+}
+keys.forEach(function(k){$(k).addEventListener('input',function(){
+ var raw=parseFloat($(k).value.replace(',','.'));
+ if(isNaN(raw)||raw<=0){delete vals[k];order=order.filter(function(x){return x!==k})}
+ else{vals[k]=k==='fov'?(mode==='fl'?2*Math.atan(18/raw)/R:raw):raw*(unit==='ft'?FT:1);order=[k].concat(order.filter(function(x){return x!==k})).slice(0,2)}
+ keys.forEach(function(x){if(order.indexOf(x)<0)delete vals[x]});
+ calc();
+});$(k).addEventListener('blur',setFields)});
+function setUnit(u){unit=u;$('uM').setAttribute('aria-pressed',u==='m');$('uI').setAttribute('aria-pressed',u==='ft');
+ document.querySelectorAll('[data-u]').forEach(function(e){e.textContent=u});calc()}
+$('uM').onclick=function(){setUnit('m')};$('uI').onclick=function(){setUnit('ft')};
+$('ar').onchange=function(){$('cust').classList.toggle('on',this.value==='c');calc()};
+['cw','ch','fref'].forEach(function(i){$(i).addEventListener('input',calc)});
+$('sl').addEventListener('input',calc);
+$('file').addEventListener('change',function(){
+ var f=this.files[0];if(!f)return;var rd=new FileReader();
+ rd.onload=function(){var v=$('view'),old=v.querySelector('svg,img'),im=new Image();im.alt='Your reference photo';im.src=rd.result;v.replaceChild(im,old)};
+ rd.readAsDataURL(f)});
+var cur=null,BASIS={h:36,v:24,d:Math.hypot(36,24)};
+function cb(){return BASIS[$('cb').value]}
+function num(e){return parseFloat(e.value.replace(',','.'))}
+$('cdeg').addEventListener('input',function(){var a=num(this);$('cfl').value=(a>0&&a<180)?sig(cb()/(2*Math.tan(a*R/2)),4):''});
+$('cfl').addEventListener('input',function(){var f=num(this);$('cdeg').value=f>0?sig(2*Math.atan(cb()/(2*f))/R,4):''});
+$('cb').onchange=function(){$('cdeg').dispatchEvent(new Event('input'))};
+$('cuse').onclick=function(){if(!cur)return;$('cdeg').value=sig(cur[$('cb').value],5);$('cdeg').dispatchEvent(new Event('input'))};
+var mode='fl';
+function setMode(m){mode=m;var d=m==='deg';$('mD').setAttribute('aria-pressed',d);$('mF').setAttribute('aria-pressed',!d);
+ $('lfovt').textContent=d?'Horizontal FOV (edge to edge)':'Full-frame focal length (36 mm width)';
+ $('fovu').textContent=d?'°':'mm';$('fov').placeholder=d?'e.g. 63.4':'e.g. 24';
+ $('eqh').textContent=d?'Full-frame equivalent focal length':'Equivalent field of view in degrees';
+ var s=d?['By width (36 mm)','By height (24 mm)','By diagonal (43.27 mm)']:['Horizontal, full-frame','Vertical, full-frame','Diagonal, full-frame'];
+ for(var i=0;i<3;i++)$('s-e'+(i+1)).textContent=s[i];calc()}
+$('mD').onclick=function(){setMode('deg')};$('mF').onclick=function(){setMode('fl')};
+var PW=0.5;
+$('ppl').addEventListener('input',function(){var n=parseFloat(this.value.replace(',','.')),w=$('width');w.value=n>0?sig(L(n*PW),6):'';w.dispatchEvent(new Event('input'))});
+$('ppl').addEventListener('blur',setFields);
+setMode('fl');
+</script>
+</body>
+</html>
